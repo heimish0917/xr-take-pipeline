@@ -6,40 +6,59 @@
 <style>
   body { margin: 0; font: 14px/1.5 "Malgun Gothic", system-ui, sans-serif; background: #16181c; color: #e4e6ea; }
   header { padding: 14px 24px; border-bottom: 1px solid #2c3038; font-size: 18px; font-weight: 600; }
-  header small { color: #8b919c; font-weight: 400; margin-left: 8px; }
-  main { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px; }
+  header small { display: block; color: #8b919c; font-weight: 400; font-size: 12px; }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 20px; padding: 12px 24px 20px; }
   section { background: #1e2126; border: 1px solid #2c3038; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
   h2 { margin: 0 0 12px; font-size: 15px; }
   label { display: block; margin: 8px 0 2px; color: #a9afba; font-size: 12px; }
   input, select { width: 100%; box-sizing: border-box; background: #121417; color: #e4e6ea; border: 1px solid #3a3f49; border-radius: 4px; padding: 6px 8px; font: inherit; }
-  .row { display: flex; gap: 8px; } .row > * { flex: 1; }
-  button { background: #2f6fde; color: #fff; border: 0; border-radius: 4px; padding: 7px 12px; font: inherit; cursor: pointer; }
-  button.gray { background: #3a3f49; } button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
-  .stage { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #2a2e35; }
+  input[readonly] { color: #8b919c; }
+  .row { display: flex; gap: 8px; align-items: end; } .row > * { flex: 1; }
+  button { background: #2f6fde; color: #fff; border: 0; border-radius: 4px; padding: 7px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
+  [hidden] { display: none !important; }
+  button.gray { background: #3a3f49; } button:disabled { background: #2a2e35; color: #6e7681; cursor: default; }
+  :focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+  button.link { background: none; padding: 0; color: #e4e6ea; text-align: left; } button.link:hover, button.link.on { color: #9cc0ff; text-decoration: underline; }
+  .stage { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid #2a2e35; }
   .stage:first-child { border-top: 0; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
-  .ok { background: #3fb950; } .no { background: #d29922; } .man { background: #6e7681; }
-  .mode { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #2a2e35; white-space: nowrap; height: fit-content; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; }
+  .ok { background: #3fb950; } .run { background: #2f81f7; animation: pulse 1s ease-in-out infinite alternate; }
+  .bad { background: #f85149; } .wait { background: #6e7681; } .ready { background: #d29922; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
+  .st { font-size: 12px; color: #8b919c; margin-left: 8px; }
   .note { color: #8b919c; font-size: 12px; }
-  video { width: 100%; background: #000; border-radius: 4px; }
+  details { margin-top: 4px; } summary { font-size: 12px; color: #a9afba; cursor: pointer; }
+  pre.log { margin: 4px 0 0; max-height: 180px; overflow: auto; background: #121417; border: 1px solid #2a2e35; border-radius: 4px; padding: 6px 8px; font: 12px/1.4 Consolas, monospace; white-space: pre-wrap; }
+  video { width: 100%; background: #000; border-radius: 4px; display: block; }
+  .empty { display: grid; place-items: center; background: #0e0f12; color: #6e7681; border-radius: 4px; min-height: 120px; }
+  #novid { min-height: 240px; }
   .ctrl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
-  .ctrl input { width: 90px; }
+  .ctrl label { margin: 0; } .ctrl input { width: 90px; } .ctrl select { width: 220px; }
   #fno { font: 600 20px Consolas, monospace; min-width: 110px; }
-  .panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .panel { margin: 0; border-radius: 4px; } .panel.on { outline: 2px solid #2f81f7; }
   .panel .band { background: #2a2e35; padding: 4px 8px; font-size: 12px; border-radius: 4px 4px 0 0; }
   .panel img { width: 100%; display: block; background: #000; min-height: 80px; }
+  .panel .empty { border-radius: 0 0 4px 4px; }
   table { width: 100%; border-collapse: collapse; } td, th { padding: 5px 6px; border-top: 1px solid #2a2e35; text-align: left; }
-  #msg { color: #3fb950; margin-left: 8px; }
+  a { color: #9cc0ff; }
+  progress { width: 100%; margin-top: 6px; accent-color: #2f6fde; }
+  .msg { color: #3fb950; margin-left: 8px; font-size: 12px; }
+  #err { color: #f85149; margin: 0; padding: 8px 24px 0; min-height: 1.5em; font-size: 13px; }
 </style>
 </head>
 <body>
 <header>XR_Take 후반 파이프라인<small>버추얼 프로덕션 촬영본 → 카메라 추적 → 언리얼 배경 → 인물 분리 → 합성</small></header>
+<p id="err" role="alert"></p>
 <main>
   <div>
     <section>
-      <h2>1. 작업 입력</h2>
-      <label for="takefile">테이크 파일 올리기</label><input id="takefile" type="file" accept=".mxf,.mov,.mp4" onchange="pickTake(this)">
-      <div class="note">선택된 파일: <span id="take"></span></div>
+      <h2>작업</h2>
+      <label for="job">작업 선택</label><select id="job" onchange="loadJob(this.value)"></select>
+      <label for="takefile">촬영본 업로드</label>
+      <div class="row"><input id="takefile" type="file" accept=".mxf,.mov,.mp4"><button id="upbtn" style="flex:0" onclick="upload($('takefile').files[0])">업로드</button></div>
+      <progress id="prog" max="100" value="0" hidden aria-label="업로드 진행"></progress><span id="upmsg" class="note"></span>
+      <label for="take">촬영본 파일</label><input id="take" readonly>
       <div class="row">
         <div><label for="cam">PGM 캠</label><select id="cam"><option>A</option><option>B</option><option>C</option></select></div>
         <div><label for="k0">시작 프레임</label><input id="k0" type="number" min="0"></div>
@@ -47,107 +66,205 @@
       </div>
       <label for="studio">스튜디오</label><input id="studio">
       <label for="level">언리얼 레벨</label><input id="level">
-      <p><button onclick="saveJob()">작업 저장</button><span id="jobmsg" class="note"></span></p>
+      <p><button onclick="saveJob()">저장</button><span id="jobmsg" class="msg"></span></p>
     </section>
     <section>
-      <h2>2. 단계</h2>
+      <h2>단계</h2>
       <div id="stages"></div>
-      <p class="note">● 초록 완료 · 노랑 진행 전</p>
+      <p class="note">● 초록 완료 · 파랑 실행 중 · 빨강 실패 · 회색 대기 · 노랑 준비</p>
     </section>
   </div>
   <div>
     <section>
-      <h2>3. 검토 — 이상한 구간 찍기</h2>
-      <video id="v" controls muted preload="auto"></video>
+      <h2>결과 확인</h2>
+      <video id="v" controls muted preload="auto" hidden></video>
+      <div id="novid" class="empty">결과 영상이 없습니다</div>
       <div class="ctrl">
-        <span id="fno">k0000</span>
+        <span id="fno" aria-live="polite">k0000</span>
         <button class="gray" onclick="step(-10)">−10</button><button class="gray" onclick="step(-1)">−1</button>
         <button class="gray" onclick="step(1)">+1</button><button class="gray" onclick="step(10)">+10</button>
-        <label for="go" style="margin:0">이동</label><input id="go" type="number" min="0" onchange="seek(+this.value)">
+        <label for="go">프레임 이동</label><input id="go" type="number" min="0" onchange="seek(+this.value)">
         <button onclick="mark('a')">여기서 시작</button><button onclick="mark('b')">여기까지 끝</button>
         <span id="range" class="note"></span>
       </div>
       <div class="ctrl">
-        <label for="matte" style="margin:0">매트 후보</label><select id="matte" style="width:220px"></select>
+        <label for="matte">매트 후보</label><select id="matte"></select>
         <button onclick="addRedo()">다시 할 목록에 추가</button>
       </div>
-      <div class="panels">
-        <div class="panel"><div class="band">촬영본 (보기용 축소)</div><img id="p_plate" alt="촬영본"></div>
-        <div class="panel"><div class="band">언리얼 배경 (보기용 축소)</div><img id="p_bg" alt="언리얼 배경"></div>
-        <div class="panel"><div class="band">Alpha Gen 알파 (보기용 축소)</div><img id="p_alpha" alt="알파"></div>
-      </div>
+      <div id="panels"></div>
     </section>
     <section>
-      <h2>4. 다시 할 목록</h2>
+      <h2>다시 할 목록</h2>
       <table><thead><tr><th>구간</th><th>프레임 수</th><th>매트 후보</th><th></th></tr></thead><tbody id="redo"></tbody></table>
-      <p><button onclick="saveRedo()">목록 저장</button><span id="msg"></span></p>
+      <p><button onclick="saveRedo()">저장</button><span id="msg" class="msg"></span></p>
     </section>
   </div>
 </main>
 <script>
-let S, fps, n, cur = 0, A = null, B = null, redo = [], t, STATIC = false;
-const $ = id => document.getElementById(id), v = $('v');
+const KINDS = { plate: '촬영본', bg: '언리얼 배경', alpha: '알파' };
+const CLS = { '완료': 'ok', '실행 중': 'run', '실패': 'bad', '대기': 'wait', '준비': 'ready' };
+let id, D, fps = 30, n = 1, cur = 0, A = null, B = null, redo = [], sel = null, ft, pt, avail = '';
+const closed = new Set();  // log boxes the user folded by hand
+const $ = x => document.getElementById(x), v = $('v');
 const pad = k => 'k' + String(k).padStart(4, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const say = m => { $('err').textContent = m || ''; };
+const enc = encodeURIComponent;
+let BASE = '';  // this computer's server; on GitHub Pages read from api.txt (written by start_public.ps1)
 
-async function init() {
-  try { const r = await fetch('/api/state'); if (!r.ok) throw 0; S = await r.json(); }
-  catch (e) { STATIC = true; S = await (await fetch('data/state.json')).json(); }  // GitHub Pages: no server, snapshot
-  fps = S.fps; n = S.n; redo = S.redo;
-  for (const k of ['cam', 'k0', 'k1', 'studio', 'level']) $(k).value = S.job[k];
-  $('take').textContent = S.job.take;
-  $('matte').innerHTML = S.mattes.map(m => `<option>${m}</option>`).join('');
-  drawStages(); drawRedo(); setVideo(); show(0);
+async function api(url, body) {  // body undefined = GET, null = POST without body
+  const o = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body === null ? undefined : JSON.stringify(body) };
+  const r = await fetch(BASE + url, o);
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((j && j.error) || 'HTTP ' + r.status);
+  return j;
 }
+
+async function loadJobs(pick) {
+  try {
+    const L = await api('/api/jobs');
+    $('job').innerHTML = L.map(j => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join('');
+    if (pick) $('job').value = pick;
+    if ($('job').value) loadJob($('job').value);
+  } catch (e) { say('작업 목록을 불러오지 못했습니다: ' + e.message); }
+}
+async function loadJob(j) {
+  id = j; sel = null; avail = ''; A = B = null; closed.clear(); $('range').textContent = '';
+  if (!await refresh()) return;
+  for (const k of ['cam', 'k0', 'k1', 'studio', 'level']) $(k).value = D.job[k] ?? '';
+  $('take').value = D.job.take ?? '';
+  $('matte').innerHTML = (D.mattes || []).map(m => `<option>${esc(m)}</option>`).join('');
+  redo = (D.redo || []).slice(); drawRedo(); seek(0);
+}
+async function refresh() {
+  const want = id;
+  try {
+    const d = await api('/api/job/' + enc(id));
+    if (want !== id) return false;
+    D = d; fps = D.fps || 30; n = Math.max(1, D.n | 0); say('');
+    drawStages(); setVideo(); drawPanels(); return true;
+  } catch (e) { say('작업 정보를 불러오지 못했습니다: ' + e.message); return false; }
+  finally {
+    if (want === id) { clearTimeout(pt); pt = setTimeout(refresh, D?.stages?.some(s => s.status === '실행 중') ? 2000 : 10000); }
+  }
+}
+
 function drawStages() {
-  $('stages').innerHTML = S.stages.map(s => `<div class="stage">
-    <span class="dot ${s.done === null ? 'man' : s.done ? 'ok' : 'no'}"></span>
-    <div>${s.name}<div class="note">${s.info}${s.note ? ' · ' + s.note : ''}</div></div></div>`).join('');
+  $('stages').innerHTML = D.stages.map(s => {
+    const k = esc(s.key), run = s.status === '실행 중', canRun = s.status === '준비' || s.status === '실패';
+    const name = s.preview ? `<button class="link${sel === s.key ? ' on' : ''}" data-act="pick" data-key="${k}">${esc(s.name)}</button>` : esc(s.name);
+    const log = run || s.status === '실패'
+      ? `<details data-key="${k}"${closed.has(s.key) ? '' : ' open'}><summary>기록</summary><pre class="log">${esc(s.log)}</pre></details>` : '';
+    const btn = run ? `<button class="gray" data-act="stop" data-key="${k}">멈추기</button>`
+      : `<button data-act="run" data-key="${k}"${canRun ? '' : ' disabled'}>실행</button>`;
+    return `<div class="stage"><span class="dot ${CLS[s.status] || 'wait'}" role="img" aria-label="${esc(s.status)}"></span>
+      <div><div>${name}<span class="st">${esc(s.status)}</span></div><div class="note">${esc(s.info)}</div>${log}</div><div>${btn}</div></div>`;
+  }).join('');
+  for (const p of document.querySelectorAll('pre.log')) p.scrollTop = p.scrollHeight;
+  for (const d of document.querySelectorAll('#stages details')) d.ontoggle = () => d.open ? closed.delete(d.dataset.key) : closed.add(d.dataset.key);
 }
-function setVideo() { v.src = STATIC ? 'data/final.mp4' : '/video/tint.mp4'; }
-const frameOf = time => Math.min(n - 1, Math.floor(time * fps + 1e-3));
-function seek(k) { k = Math.max(0, Math.min(n - 1, k | 0)); v.pause(); v.currentTime = (k + 0.5) / fps; show(k); }
+$('stages').onclick = async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const k = b.dataset.key, act = b.dataset.act;
+  if (act === 'pick') return pick(k);
+  b.disabled = true;
+  try { await api(`/api/${act}/${enc(id)}/${enc(k)}`, null); say(''); } catch (er) { say(er.message); }
+  refresh();
+};
+function pick(k) {
+  sel = k; drawStages(); setVideo(); drawPanels();
+  const p = D.stages.find(x => x.key === k)?.preview;
+  if (p?.type === 'image') $('pn_' + p.kind)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  else v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function setVideo() {
+  const p = D.stages.find(x => x.key === sel)?.preview, url = p?.type === 'video' ? p.url : D.final_video;
+  v.hidden = !url; $('novid').hidden = !!url;
+  if (url && v.getAttribute('src') !== BASE + url) v.src = BASE + url;
+  if (!url && v.getAttribute('src')) { v.removeAttribute('src'); v.load(); }
+}
+const hasVideo = () => !v.hidden && !!v.getAttribute('src');
+const frameOf = t => Math.max(0, Math.min(n - 1, Math.floor(t * fps + 1e-3)));
+function seek(k) {
+  k = Math.max(0, Math.min(n - 1, k | 0));
+  if (hasVideo()) { v.pause(); v.currentTime = (k + 0.5) / fps; }
+  show(k);
+}
 function step(d) { seek(cur + d); }
 function show(k) {
   cur = k; $('fno').textContent = pad(k);
-  clearTimeout(t); t = setTimeout(() => { if (v.paused) for (const p of ['plate', 'bg', 'alpha']) $('p_' + p).src = STATIC ? `data/frames/${p}/${String(k).padStart(4, '0')}.jpg` : `/frame/${p}/${k}.jpg`; }, 250);
+  clearTimeout(ft); ft = setTimeout(() => { if (!hasVideo() || v.paused) loadImgs(); }, 300);  // frame jpg takes ~0.5 s
 }
-v.addEventListener('timeupdate', () => show(frameOf(v.currentTime)));
-v.addEventListener('seeked', () => show(frameOf(v.currentTime)));
-v.addEventListener('pause', () => show(frameOf(v.currentTime)));
+for (const ev of ['timeupdate', 'seeked', 'pause']) v.addEventListener(ev, () => show(frameOf(v.currentTime)));
+v.addEventListener('loadedmetadata', () => { v.currentTime = (cur + 0.5) / fps; });
+
+function drawPanels() {
+  const done = new Set(D.stages.filter(s => s.status === '완료' && s.preview?.type === 'image').map(s => s.preview.kind));
+  const selKind = D.stages.find(x => x.key === sel)?.preview?.kind;
+  const sig = [id, selKind, ...done].join('|');
+  if (sig === avail) return;  // keep loaded images across polls
+  avail = sig;
+  $('panels').innerHTML = Object.entries(KINDS).map(([k, l]) => `<figure class="panel${k === selKind ? ' on' : ''}" id="pn_${k}">
+    <figcaption class="band">${l} (보기용 축소)</figcaption>${done.has(k) ? `<img id="p_${k}" alt="${l} ${pad(cur)}">` : '<div class="empty">결과 없음</div>'}</figure>`).join('');
+  loadImgs();
+}
+function loadImgs() {
+  for (const k in KINDS) {
+    const im = $('p_' + k);
+    if (im) { im.src = `${BASE}/job/${enc(id)}/frame/${k}/${cur}.jpg`; im.alt = `${KINDS[k]} ${pad(cur)}`; }
+  }
+}
+
 function mark(w) {
   if (w === 'a') A = cur; else B = cur;
   $('range').textContent = `구간: ${A === null ? '?' : pad(A)} – ${B === null ? '?' : pad(B)}`;
 }
 function addRedo() {
-  if (A === null || B === null) return alert('시작과 끝을 먼저 찍어 주세요.');
+  if (A === null || B === null) return say('시작과 끝을 먼저 찍어 주세요.');
+  if (!$('matte').value) return say('매트 후보를 골라 주세요.');
   redo.push({ k0: Math.min(A, B), k1: Math.max(A, B), matte: $('matte').value });
-  redo.sort((x, y) => x.k0 - y.k0); A = B = null; $('range').textContent = ''; drawRedo();
+  redo.sort((x, y) => x.k0 - y.k0); A = B = null; $('range').textContent = ''; say(''); drawRedo();
 }
 function drawRedo() {
-  $('redo').innerHTML = redo.map((r, i) => `<tr><td><a href="#" onclick="seek(${r.k0});return false">${pad(r.k0)} – ${pad(r.k1)}</a></td>
-    <td>${r.k1 - r.k0 + 1}</td><td>${r.matte}</td><td><button class="gray" onclick="redo.splice(${i},1);drawRedo()">빼기</button></td></tr>`).join('')
+  $('msg').textContent = '';
+  $('redo').innerHTML = redo.map((r, i) => `<tr><td><a href="#" onclick="seek(${r.k0 | 0});return false">${pad(r.k0)} – ${pad(r.k1)}</a></td>
+    <td>${r.k1 - r.k0 + 1}</td><td>${esc(r.matte)}</td><td><button class="gray" onclick="redo.splice(${i},1);drawRedo()">빼기</button></td></tr>`).join('')
     || '<tr><td colspan="4" class="note">없음</td></tr>';
 }
-async function post(url, body) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
-}
-function download(name, obj) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
-  a.download = name; a.click();
-}
 async function saveRedo() {
-  if (STATIC) { download('redo.json', redo); $('msg').textContent = '내려받음'; return; }
-  try { await post('/api/redo', redo); $('msg').textContent = '저장됨'; S = await (await fetch('/api/state')).json(); drawStages(); }
-  catch (e) { $('msg').textContent = '저장 안 됨: ' + e.message; }
+  try { await api('/api/redo/' + enc(id), redo); $('msg').textContent = '저장됨'; say(''); refresh(); }
+  catch (e) { $('msg').textContent = ''; say('목록 저장 실패: ' + e.message); }
 }
 async function saveJob() {
-  const j = { take: $('take').textContent, cam: $('cam').value, k0: +$('k0').value, k1: +$('k1').value, studio: $('studio').value, level: $('level').value };
-  if (STATIC) { download('job.json', j); $('jobmsg').textContent = ' 내려받음'; return; }
-  try { await post('/api/job', j); $('jobmsg').textContent = ' 저장됨'; } catch (e) { $('jobmsg').textContent = ' 저장 안 됨: ' + e.message; }
+  const j = { cam: $('cam').value, k0: +$('k0').value, k1: +$('k1').value, studio: $('studio').value, level: $('level').value };
+  try { await api('/api/job/' + enc(id), j); $('jobmsg').textContent = '저장됨'; say(''); refresh(); }
+  catch (e) { $('jobmsg').textContent = ''; say('작업 저장 실패: ' + e.message); }
 }
-function pickTake(el) { const f = el.files[0]; if (f) $('take').textContent = f.name; }
-init();
+
+function upload(f) {
+  if (!f) return say('올릴 파일을 먼저 골라 주세요.');
+  if (!/\.(mxf|mov|mp4)$/i.test(f.name)) return say('.mxf .mov .mp4 파일만 올릴 수 있습니다.');
+  const x = new XMLHttpRequest(), p = $('prog'), m = $('upmsg'), btn = $('upbtn');
+  x.open('POST', BASE + '/api/upload?name=' + enc(f.name));
+  x.upload.onprogress = e => { if (e.lengthComputable) { p.value = e.loaded / e.total * 100; m.textContent = Math.round(p.value) + '%'; } };
+  x.onload = () => {
+    btn.disabled = false;
+    let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+    if (x.status < 300 && j.id) { p.value = 100; m.textContent = '올림 완료'; say(''); loadJobs(j.id); }
+    else { m.textContent = ''; say('업로드 실패: ' + (j.error || 'HTTP ' + x.status)); }
+  };
+  x.onerror = () => { btn.disabled = false; m.textContent = ''; say('업로드 실패: 서버에 연결하지 못했습니다'); };
+  p.hidden = false; p.value = 0; m.textContent = '0%'; btn.disabled = true;
+  x.send(f);
+}
+(async () => {
+  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    try { BASE = (await (await fetch('api.txt', { cache: 'no-store' })).text()).trim().replace(/\/$/, ''); }
+    catch (e) { say('작업 서버 주소를 읽지 못했습니다'); }
+  }
+  loadJobs();
+})();
 </script>
 </body>
 </html>
