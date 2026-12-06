@@ -15,7 +15,7 @@
   .row { display: flex; gap: 8px; } .row > * { flex: 1; }
   button { background: #2f6fde; color: #fff; border: 0; border-radius: 4px; padding: 7px 12px; font: inherit; cursor: pointer; }
   button.gray { background: #3a3f49; } button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
-  .stage { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid #2a2e35; }
+  .stage { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #2a2e35; }
   .stage:first-child { border-top: 0; }
   .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
   .ok { background: #3fb950; } .no { background: #d29922; } .man { background: #6e7681; }
@@ -52,7 +52,7 @@
     <section>
       <h2>2. 단계</h2>
       <div id="stages"></div>
-      <p class="note">● 초록 완료 · 노랑 진행 전 · 회색 수동 단계</p>
+      <p class="note">● 초록 완료 · 노랑 진행 전</p>
     </section>
   </div>
   <div>
@@ -101,8 +101,7 @@ async function init() {
 function drawStages() {
   $('stages').innerHTML = S.stages.map(s => `<div class="stage">
     <span class="dot ${s.done === null ? 'man' : s.done ? 'ok' : 'no'}"></span>
-    <div>${s.name}<div class="note">${s.info}${s.note ? ' · ' + s.note : ''}</div></div>
-    <span class="mode">${s.mode}</span></div>`).join('');
+    <div>${s.name}<div class="note">${s.info}${s.note ? ' · ' + s.note : ''}</div></div></div>`).join('');
 }
 function setVideo() { v.src = STATIC ? 'data/final.mp4' : '/video/tint.mp4'; }
 const frameOf = time => Math.min(n - 1, Math.floor(time * fps + 1e-3));
