@@ -65,7 +65,10 @@
         <div><label for="k1">끝 프레임</label><input id="k1" type="number" min="0"></div>
       </div>
       <label for="studio">스튜디오</label><input id="studio">
-      <label for="level">언리얼 레벨</label><input id="level">
+      <label for="project">언리얼 프로젝트</label><select id="project" onchange="loadLevels(this.value)"></select>
+      <div class="row"><input id="uefile" type="file" accept=".zip" aria-label="언리얼 프로젝트 zip"><button id="uebtn" style="flex:0" onclick="upUnreal($('uefile').files[0])">업로드</button></div>
+      <progress id="ueprog" max="100" value="0" hidden aria-label="프로젝트 업로드 진행"></progress><span id="uemsg" class="note"></span>
+      <label for="level">언리얼 레벨</label><select id="level"></select>
       <p><button onclick="saveJob()">저장</button><span id="jobmsg" class="msg"></span></p>
     </section>
     <section>
@@ -131,7 +134,8 @@ async function loadJobs(pick) {
 async function loadJob(j) {
   id = j; sel = null; avail = ''; A = B = null; closed.clear(); $('range').textContent = '';
   if (!await refresh()) return;
-  for (const k of ['cam', 'k0', 'k1', 'studio', 'level']) $(k).value = D.job[k] ?? '';
+  for (const k of ['cam', 'k0', 'k1', 'studio']) $(k).value = D.job[k] ?? '';
+  await loadProjects(D.job.project, D.job.level);
   $('take').value = D.job.take ?? '';
   $('matte').innerHTML = (D.mattes || []).map(m => `<option>${esc(m)}</option>`).join('');
   redo = (D.redo || []).slice(); drawRedo(); seek(0);
@@ -237,26 +241,65 @@ async function saveRedo() {
   catch (e) { $('msg').textContent = ''; say('목록 저장 실패: ' + e.message); }
 }
 async function saveJob() {
-  const j = { cam: $('cam').value, k0: +$('k0').value, k1: +$('k1').value, studio: $('studio').value, level: $('level').value };
+  const j = { cam: $('cam').value, k0: +$('k0').value, k1: +$('k1').value, studio: $('studio').value, project: $('project').value, level: $('level').value };
   try { await api('/api/job/' + enc(id), j); $('jobmsg').textContent = '저장됨'; say(''); refresh(); }
   catch (e) { $('jobmsg').textContent = ''; say('작업 저장 실패: ' + e.message); }
 }
 
-function upload(f) {
+async function loadProjects(pick, lev) {
+  try {
+    const P = (await api('/api/unreal')).projects;
+    $('project').innerHTML = P.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    if (pick) $('project').value = pick;
+    await loadLevels($('project').value, lev);
+  } catch (e) { say('언리얼 프로젝트 목록을 불러오지 못했습니다: ' + e.message); }
+}
+async function loadLevels(p, pick) {
+  $('level').innerHTML = '<option>레벨 목록을 읽는 중…</option>';
+  try {
+    const L = (await api('/api/levels?project=' + enc(p))).levels;
+    $('level').innerHTML = L.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('') || '<option value="">레벨이 없습니다</option>';
+    if (pick && L.includes(pick)) $('level').value = pick;
+  } catch (e) { $('level').innerHTML = ''; say('레벨 목록을 불러오지 못했습니다: ' + e.message); }
+}
+
+// files go up in 64 MB pieces: the Cloudflare tunnel refuses a single request over 100 MB
+const PIECE = 64 << 20;
+function sendPiece(up, off, blob, onp) {
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${BASE}/api/chunk?up=${up}&off=${off}`);
+    x.upload.onprogress = e => onp(e.loaded);
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status < 300 ? ok(j) : no(new Error(j.error || 'HTTP ' + x.status)); };
+    x.onerror = () => no(new Error('서버에 연결하지 못했습니다'));
+    x.send(blob);
+  });
+}
+async function sendFile(f, kind, prog, msg, btn) {
+  const up = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  prog.hidden = false; prog.value = 0; msg.textContent = '0%'; btn.disabled = true;
+  try {
+    for (let off = 0; off < f.size; off += PIECE) {
+      const b = f.slice(off, off + PIECE);
+      await sendPiece(up, off, b, l => { prog.value = (off + l) / f.size * 100; msg.textContent = Math.floor(prog.value) + '%'; });
+    }
+    msg.textContent = kind === 'unreal' ? '압축 푸는 중…' : '확인 중…';
+    const j = await api(`/api/finish?up=${up}&kind=${kind}&name=${enc(f.name)}`, null);
+    prog.value = 100; msg.textContent = '올림 완료'; say(''); return j;
+  } catch (e) { msg.textContent = ''; say('업로드 실패: ' + e.message); return null; }
+  finally { btn.disabled = false; }
+}
+async function upload(f) {
   if (!f) return say('올릴 파일을 먼저 골라 주세요.');
   if (!/\.(mxf|mov|mp4)$/i.test(f.name)) return say('.mxf .mov .mp4 파일만 올릴 수 있습니다.');
-  const x = new XMLHttpRequest(), p = $('prog'), m = $('upmsg'), btn = $('upbtn');
-  x.open('POST', BASE + '/api/upload?name=' + enc(f.name));
-  x.upload.onprogress = e => { if (e.lengthComputable) { p.value = e.loaded / e.total * 100; m.textContent = Math.round(p.value) + '%'; } };
-  x.onload = () => {
-    btn.disabled = false;
-    let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
-    if (x.status < 300 && j.id) { p.value = 100; m.textContent = '올림 완료'; say(''); loadJobs(j.id); }
-    else { m.textContent = ''; say('업로드 실패: ' + (j.error || 'HTTP ' + x.status)); }
-  };
-  x.onerror = () => { btn.disabled = false; m.textContent = ''; say('업로드 실패: 서버에 연결하지 못했습니다'); };
-  p.hidden = false; p.value = 0; m.textContent = '0%'; btn.disabled = true;
-  x.send(f);
+  const j = await sendFile(f, 'take', $('prog'), $('upmsg'), $('upbtn'));
+  if (j?.id) loadJobs(j.id);
+}
+async function upUnreal(f) {
+  if (!f) return say('올릴 zip 파일을 먼저 골라 주세요.');
+  if (!/\.zip$/i.test(f.name)) return say('언리얼 프로젝트 폴더를 zip으로 묶어 올려 주세요.');
+  const j = await sendFile(f, 'unreal', $('ueprog'), $('uemsg'), $('uebtn'));
+  if (j?.project) await loadProjects(j.project);
 }
 (async () => {
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
